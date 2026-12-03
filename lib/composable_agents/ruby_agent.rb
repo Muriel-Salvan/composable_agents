@@ -8,10 +8,12 @@ module ComposableAgents
 
     # Initialize a new RubyAgent with a processing proc
     #
-    # @param processor [#call(Hash{Symbol => Object}) => Hash{Symbol => Object}] The agent logic.
+    # @param processor [#call(Hash{Symbol => Object})] The agent logic.
     #   This proc will receive the input artifacts hash and must return a hash of output artifacts.
     #   - Param input_artifacts [Hash\\{Symbol => Object}] Input artifacts provided to the agent
     #   - Return [Hash\\{Symbol => Object}] Output artifacts produced by the agent
+    # @param [Array<Object>] args
+    # @param [Hash{Symbol => Object}] kwargs
     def initialize(processor, *args, **kwargs)
       super(*args, **kwargs)
       @processor = processor

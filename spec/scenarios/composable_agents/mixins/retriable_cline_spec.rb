@@ -9,7 +9,7 @@ describe ComposableAgents::Mixins::RetriableCline do
   #   at the start of each +run+, once +run_count+ has been incremented. It can
   #   be used to raise exceptions or perform any additional behaviour without
   #   redefining +run+.
-  # @param **kwargs [Hash] Additional keyword arguments passed to the agent class
+  # @param kwargs [Hash{Symbol => Object}] Additional keyword arguments passed to the agent class
   # @return [Class] A new class including Retriable and RetriableCline mixins,
   #   descending from ComposableAgents::Cline::Agent
   def retriable_cline_agent(behavior = nil, **kwargs)
@@ -33,7 +33,7 @@ describe ComposableAgents::Mixins::RetriableCline do
       # a non-Cline error raised from the agent's own run logic.
       #
       # @param user_instructions [String, nil] Instructions for the user prompt, or nil if none
-      # @param **input_artifacts [Hash] Additional input artifacts content, per artifact name
+      # @param input_artifacts [Hash{Symbol => Object}] Additional input artifacts content, per artifact name
       # @return [Object] The result of calling super (the parent run method)
       def run(user_instructions: nil, **input_artifacts)
         @run_count ||= 0

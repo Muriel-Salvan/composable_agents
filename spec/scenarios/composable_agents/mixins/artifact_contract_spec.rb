@@ -237,7 +237,7 @@ describe ComposableAgents::Mixins::ArtifactContract do
 
           # Run the agent with a set of input artifacts and get the corresponding output artifacts.
           #
-          # @param input_artifacts [Hash{Symbol => Object}] The input artifacts content
+          # @param _input_artifacts [Hash{Symbol => Object}] The input artifacts content
           # @return Hash{Symbol => Object} Output artifacts content
           def run(**_input_artifacts)
             super

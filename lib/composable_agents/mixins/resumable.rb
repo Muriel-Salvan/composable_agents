@@ -65,7 +65,9 @@ module ComposableAgents
 
       # Constructor
       #
+      # @param [Array<Object>] args
       # @param run_id [String, nil] ID identifying this run to reuse previously executed steps, or nil if there is no resumability needed
+      # @param [Hash{Symbol => Object}] kwargs
       def initialize(*args, run_id: nil, **kwargs)
         super(*args, **kwargs)
         @run_id = run_id

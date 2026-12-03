@@ -1,3 +1,4 @@
+* Use https://github.com/perplexityai/SPACE to provide a Mixin that would run agents in isolation.
 * Add a new Breakable/Interruptable mixin for Cline::Agent with proper methods or config to define conditions to interrupt a run (could be based on timeouts, costs, tokens, infinite loops...).
 * Use a ContextSummarizer agent to shrink the context given in retries.
 * Add a new mixin for Cline::Agent with proper methods or config to define retries in case of errors, with exponential waits.

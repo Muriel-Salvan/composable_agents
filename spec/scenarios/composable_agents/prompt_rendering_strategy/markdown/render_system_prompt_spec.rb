@@ -2,8 +2,7 @@ describe ComposableAgents::PromptRenderingStrategy::Markdown, '#render_system_pr
   # Render the system prompt for a given agent's constructor parameters
   #
   # @param rendered_instructions [Array<String>] The rendered instructions
-  # @param role [String] the role to give the agent
-  # @param kwargs [Hash] The constructor parameters of the agent
+  # @param kwargs [Hash{Symbol => Object}] The constructor parameters of the agent (such as +role+)
   # @return [String] The rendered system prompt
   def system_prompt(
     rendered_instructions: "Instruction 1\n\nInstruction 2",

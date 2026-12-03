@@ -21,6 +21,7 @@ module ComposableAgents
 
       # Initialize a new agent that uses the Cline CLI in a dedicated config
       #
+      # @param [Array<Object>] args
       # @param strategy [Module] The prompt rendering strategy
       # @param provider [String] Provider to be used
       # @param model [String] Model to be used
@@ -31,6 +32,7 @@ module ComposableAgents
       #   * Param global_settings [Cline::GlobalSettings] Settings that can be tuned for this agent
       # @param skills [Array<String>] List of skills to allow for this agent
       # @param cli_options [Hash{Symbol => Object}] Task options to give to Cline CLI (see Cline::Cli.COMMANDS)
+      # @param [Hash{Symbol => Object}] kwargs
       def initialize(
         *args,
         strategy: PromptRenderingStrategy::MarkdownHeavy,

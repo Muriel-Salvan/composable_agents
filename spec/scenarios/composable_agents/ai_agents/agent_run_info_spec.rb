@@ -4,7 +4,6 @@ describe ComposableAgents::AiAgents::Agent do
     # This will mock calls to Agents::AgentRunner, capture its on_llm_call_complete callback and
     #   invoke it with mocked RubyLLM messages during the mocked runs, mimicking the AgentRunner behaviour.
     #
-    # @param agent [ComposableAgents::Agent] The agent to be mocked
     # @param mocked_runs_llm_calls [Array<Array<Hash{Symbol => Object}, nil>>] List of mocked runs' LLM calls:
     #   one entry per mocked AgentRunner#run, each containing the list of the LLM calls of this run.
     #   A nil entry in an LLM calls list mocks an LLM call without usage metrics.
@@ -16,7 +15,7 @@ describe ComposableAgents::AiAgents::Agent do
     #   - cache_write_tokens [Integer] Number of tokens written to cache by the LLM call
     #   - context_window [Integer, nil] Context window limit of the model used by the LLM call.
     #     If nil, the model is considered unknown by RubyLLM.
-    def mock_agent_runner_with_llm_calls_for(_agent, mocked_runs_llm_calls)
+    def mock_agent_runner_with_llm_calls_for(mocked_runs_llm_calls)
       mocked_runs_llm_calls = [[nil]] if mocked_runs_llm_calls.nil?
       mocked_runs_llm_calls = [mocked_runs_llm_calls] unless mocked_runs_llm_calls.first.is_a?(Array)
       llm_call_callbacks = []
@@ -83,7 +82,6 @@ describe ComposableAgents::AiAgents::Agent do
     it 'publishes the cumulative usage (cost and tokens) of LLM calls realtime in the run info' do
       agent = ai_agent
       mock_agent_runner_with_llm_calls_for(
-        agent,
         [
           [
             {
@@ -120,7 +118,7 @@ describe ComposableAgents::AiAgents::Agent do
 
     it 'does not publish usage when LLM calls have no usage metrics' do
       agent = ai_agent
-      mock_agent_runner_with_llm_calls_for(agent, [[nil]])
+      mock_agent_runner_with_llm_calls_for([[nil]])
       agent.run
       expect(agent.runs_info.last.respond_to?(:usage)).to be false
     end
@@ -128,7 +126,7 @@ describe ComposableAgents::AiAgents::Agent do
     it 'resets the usage between runs' do
       agent = ai_agent
       metrics = { cost: 0.01, input_tokens: 100, output_tokens: 50, cache_read_tokens: 10, cache_write_tokens: 5 }
-      mock_agent_runner_with_llm_calls_for(agent, [[metrics], [metrics]])
+      mock_agent_runner_with_llm_calls_for([[metrics], [metrics]])
       agent.run
       agent.run
       expect(agent.runs_info.size).to eq 2
