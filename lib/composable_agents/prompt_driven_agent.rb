@@ -39,6 +39,7 @@ module ComposableAgents
     # Initialize a new PromptDrivenAgent with the information needed for prompts and the selected prompt rendering strategy.
     # If no name is provided, it will default to 'Executor'.
     #
+    # @param [Array<Object>] args
     # @param role [String, nil] Agent's role, or nil for the agent's default
     # @param objective [String, nil] Agent's objective, or nil for the agent's default
     # @param system_instructions [Object, nil] Original instructions for the agent, or nil if no system instructions are needed.
@@ -47,6 +48,7 @@ module ComposableAgents
     # @param strategy [Module] The prompt rendering strategy.
     #   Strategies must not define their own constructor: a strategy that can be customized exposes public accessors
     #   to be set on the agent (see PromptRenderingStrategy::MarkdownHeavyFiles#artifacts_directory=).
+    # @param [Hash{Symbol => Object}] kwargs
     def initialize(
       *args,
       role: nil,

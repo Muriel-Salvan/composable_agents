@@ -12,11 +12,13 @@ module ComposableAgents
     module RetriableCline
       # Constructor
       #
+      # @param [Array<Object>] args
       # @param cline_errors_max_retries [Integer] Maximum number of retries for Cline errors
       # @param cline_errors_retry_initial_delay_secs [Float] Initial delay in seconds before the first retry
       # @param cline_errors_retry_backoff_factor [Float] Backoff multiplier for each subsequent retry
       # @param cline_errors_retry_max_delay_secs [Float] Maximum delay in seconds between retries
       # @param cline_errors_retry_jitter [Float] Amount of random jitter to add to the delay
+      # @param [Hash{Symbol => Object}] kwargs
       def initialize(
         *args,
         cline_errors_max_retries: 3,

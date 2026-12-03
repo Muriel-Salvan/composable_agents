@@ -24,9 +24,11 @@ module ComposableAgents
 
       # Initialize a new agent with a list of ai-agents' Agents to be used with an AgentRunner
       #
+      # @param [Array<Object>] args
       # @param model [String] Model to be used
       # @param params [Hash{Symbol => Object}] Additional parameters to give to the ai-agents' agent
       # @param handoff_agents [Array<Agents::Agent>] The list of additional agents that can be used for handoffs.
+      # @param [Hash{Symbol => Object}] kwargs
       def initialize(
         *args,
         model: Agents.configuration.default_model,

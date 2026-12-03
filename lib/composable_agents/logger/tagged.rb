@@ -35,7 +35,7 @@ module ComposableAgents
     # This is the implementation used by all severity methods, that all call #add in ::Logger.
     #
     # @param severity [Integer, nil] Severity of the message
-    # @param message [String, #call => String, nil] Message string, Proc returning the message for lazy evaluation,
+    # @param message [String, #call, nil] Message string, Proc returning the message for lazy evaluation,
     #   or nil if the message is given by the progname or a block
     # @param progname [String, nil] Program name to be logged if the message is nil
     # @yield The optional code returning the message to log
@@ -50,7 +50,7 @@ module ComposableAgents
     #   without redefining it here, #log would not use this class' #add override.
     #
     # @param severity [Integer, nil] Severity of the message
-    # @param message [String, #call => String, nil] Message string, Proc returning the message for lazy evaluation,
+    # @param message [String, #call, nil] Message string, Proc returning the message for lazy evaluation,
     #   or nil if the message is given by the progname or a block
     # @param progname [String, nil] Program name to be logged if the message is nil
     # @yield The optional code returning the message to log
@@ -67,7 +67,7 @@ module ComposableAgents
     #   by passing a block to the wrapped logger's severity method.
     #
     # @param severity [Integer, nil] Severity of the message
-    # @param message [String, #call => String, nil] Message string, Proc returning the message for lazy evaluation,
+    # @param message [String, #call, nil] Message string, Proc returning the message for lazy evaluation,
     #   or nil if the message is given by the progname or a block
     # @param progname [String, nil] Program name to be logged if the message is nil
     # @yield The optional code returning the message to log
@@ -90,7 +90,7 @@ module ComposableAgents
     # Resolve the message to be logged.
     # The block has priority over the message and progname parameters, and Procs are called to get their result.
     #
-    # @param message [String, #call => String, nil] Message string or Proc returning the message
+    # @param message [String, #call, nil] Message string or Proc returning the message
     # @param progname [String, nil] Program name to be logged if the message is nil
     # @yield The optional code returning the message to log
     # @yieldreturn [String] The message to log

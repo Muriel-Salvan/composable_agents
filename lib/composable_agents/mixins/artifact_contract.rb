@@ -32,10 +32,12 @@ module ComposableAgents
 
       # Constructor
       #
+      # @param [Array<Object>] args
       # @param input_artifacts_contracts [Hash{Symbol => Object}, nil] Hash of input artifact names and their contracts,
       #   or nil if provided through the input_artifacts_contracts method
       # @param output_artifacts_contracts [Hash{Symbol => Object}, nil] Hash of output artifact names and their contracts,
       #   or nil if provided through the output_artifacts_contracts method
+      # @param [Hash{Symbol => Object}] kwargs
       def initialize(
         *args,
         input_artifacts_contracts: nil,

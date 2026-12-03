@@ -29,7 +29,7 @@ shared_examples 'a prompt driven agent' do |opts|
     }.merge(opts)
   )
 
-  # @return [Hash{Symbol, Object}] The shared examples options, now accessible to examples' helpers
+  # @return [Hash{Symbol => Object}] The shared examples options, now accessible to examples' helpers
   attr_reader :opts
 
   before do
