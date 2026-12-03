@@ -1,3 +1,15 @@
+# [v3.7.3](https://github.com/Muriel-Salvan/composable_agents/compare/v3.7.2...v3.7.3) (2026-12-03 16:56:38)
+
+## Global changes
+### Patches
+
+* [chore(lint): enable rubocop-yard and fix YARD documentation](https://github.com/Muriel-Salvan/composable_agents/commit/b068159166a774cddde63e75692a5420b13c597d)
+
+## Changes for lint
+### Patches
+
+* [chore(lint): enable rubocop-yard and fix YARD documentation](https://github.com/Muriel-Salvan/composable_agents/commit/b068159166a774cddde63e75692a5420b13c597d)
+
 # [v3.7.2](https://github.com/Muriel-Salvan/composable_agents/compare/v3.7.1...v3.7.2) (2026-11-12 15:34:25)
 
 ## Global changes
