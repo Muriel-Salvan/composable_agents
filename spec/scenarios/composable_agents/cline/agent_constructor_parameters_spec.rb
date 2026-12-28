@@ -143,6 +143,56 @@ describe ComposableAgents::Cline::Agent do
       end
     end
 
+    describe 'trusted workspaces' do
+      # Run an agent and stub its output to dump the content of its trusted workspaces.
+      #
+      # @param kwargs [Hash] Parameters to give to the agent's constructor
+      # @return [Hash{Symbol => Object}, false] The corresponding trusted workspaces file content,
+      #   or false if the file was not created
+      def capture_trusted_workspaces(**kwargs)
+        agent = cline_agent(**kwargs)
+        mock_cline_for(
+          agent,
+          {
+            stdout: {
+              eval: <<~EO_RUBY
+                trusted_workspaces_file = "\#{config_dir}/data/settings/trusted-workspaces.json"
+                JSON.dump(File.exist?(trusted_workspaces_file) ? JSON.parse(File.read(trusted_workspaces_file)) : false)
+              EO_RUBY
+            }
+          }
+        )
+        agent.run
+        JSON.parse(agent.conversation.last[:message], symbolize_names: true)
+      end
+
+      it 'trusts the current workspace by default' do
+        expect(capture_trusted_workspaces[:trustedWorkspaces]).to eq(
+          [File.expand_path(Dir.pwd), File.realpath(Dir.pwd)].uniq
+        )
+      end
+
+      it 'trusts only the given workspaces' do
+        extra_workspace = File.join(Dir.pwd, 'extra-workspace')
+
+        expect(
+          capture_trusted_workspaces(trusted_workspaces: [extra_workspace])[:trustedWorkspaces]
+        ).to eq [File.expand_path(extra_workspace)]
+      end
+
+      it 'expands and deduplicates workspace directories' do
+        expect(
+          capture_trusted_workspaces(
+            trusted_workspaces: [Dir.pwd, '.', File.join(Dir.pwd, '.')]
+          )[:trustedWorkspaces]
+        ).to eq [File.expand_path(Dir.pwd), File.realpath(Dir.pwd)].uniq
+      end
+
+      it 'does not trust any workspace when given no workspace' do
+        expect(capture_trusted_workspaces(trusted_workspaces: [])).to be false
+      end
+    end
+
     describe 'cli_options' do
       # Capture the CLI options that were given to Cline CLI.
       # Don't capture the --config option.
