@@ -32,6 +32,12 @@ module ComposableAgents
       #   * Param global_settings [Cline::GlobalSettings] Settings that can be tuned for this agent
       # @param skills [Array<String>] List of skills to allow for this agent
       # @param cli_options [Hash{Symbol => Object}] Task options to give to Cline CLI (see Cline::Cli.COMMANDS)
+      # @param trusted_workspaces [Array<String>] Workspace directories to trust in this agent's
+      #   dedicated Cline config. Defaults to the current workspace directory (`Dir.pwd`), as agents are meant to
+      #   run non-interactively: otherwise the Cline CLI asks the user whether the workspace should be trusted,
+      #   which blocks automation. Pass [] to trust no workspace and restore Cline's workspace trust prompt.
+      #   Directories are expanded and deduplicated. This only affects the agent's dedicated, ephemeral Cline
+      #   config: it never alters the user's global Cline trusted workspaces.
       # @param [Hash{Symbol => Object}] kwargs
       def initialize(
         *args,
@@ -43,6 +49,7 @@ module ComposableAgents
         configure_global: nil,
         skills: [],
         cli_options: {},
+        trusted_workspaces: [Dir.pwd],
         **kwargs
       )
         super(*args, strategy:, **kwargs)
@@ -53,6 +60,7 @@ module ComposableAgents
         @configure_global = configure_global
         @skills = skills
         @cli_options = cli_options
+        @trusted_workspaces = Array(trusted_workspaces)
         @context = []
       end
 
@@ -270,6 +278,11 @@ module ComposableAgents
           global_settings.auto_update_enabled = false
           @configure_global&.call(global_settings)
           global_settings.save
+          # Trust the workspace directories in this run's dedicated Cline config: the config is throwaway
+          # (1 per run), so this never alters the user's global Cline trusted workspaces. This is required for
+          # non-interactive runs: otherwise the Cline CLI interactively asks whether the workspace should be
+          # trusted, which blocks automation.
+          configure_trusted_workspaces(cline_config)
           cline_config.cli(stdout_echo: logger_debug?, verbose: logger_debug?)
         end
       end
@@ -299,6 +312,32 @@ module ComposableAgents
         (found_skill.yaml_front_matter.dig(*%i[metadata dependencies]) || []).each do |skill_dep|
           find_skill(skill_dep, found_skills)
         end
+      end
+
+      # Trust the configured workspace directories in a Cline config.
+      # This only affects the given (ephemeral) config, never the user's global Cline trusted workspaces.
+      #
+      # @param cline_config [::Cline::Config] The Cline config to configure
+      # @return [void]
+      def configure_trusted_workspaces(cline_config)
+        workspace_dirs = @trusted_workspaces.flat_map { |workspace_dir| trusted_workspace_paths(workspace_dir) }.uniq
+        return if workspace_dirs.empty?
+
+        cline_trusted_workspaces = cline_config.trusted_workspaces(create: true)
+        cline_trusted_workspaces.trusted_workspaces = Array(cline_trusted_workspaces.trusted_workspaces) | workspace_dirs
+        cline_trusted_workspaces.save
+        logger.debug "[Cline] - Trust workspaces #{workspace_dirs.join(', ')}"
+      end
+
+      # Get the paths identifying a workspace directory in the Cline config.
+      # Both the expanded path and, when it exists, its real path are given, so that symlinked or junction
+      # paths match the path seen by the Cline CLI on any platform.
+      #
+      # @param workspace_dir [String] The workspace directory
+      # @return [Array<String>] The canonical absolute paths identifying the workspace directory
+      def trusted_workspace_paths(workspace_dir)
+        expanded_path = ::File.expand_path(workspace_dir)
+        ::File.exist?(expanded_path) ? [expanded_path, ::File.realpath(expanded_path)].uniq : [expanded_path]
       end
     end
   end

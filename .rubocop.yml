@@ -42,7 +42,7 @@ Metrics/BlockLength:
 
 # It's ok to have longer methods, while keeping readability.
 Metrics/ClassLength:
-  Max: 190
+  Max: 210
 
 # It's ok to have longer methods, while keeping readability.
 Metrics/CyclomaticComplexity:
