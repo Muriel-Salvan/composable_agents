@@ -1,3 +1,15 @@
+# [v3.8.0](https://github.com/Muriel-Salvan/composable_agents/compare/v3.7.3...v3.8.0) (2026-12-28 14:35:02)
+
+## Global changes
+### Patches
+
+* [feat(cline): add trusted_workspaces option for non-interactive runs](https://github.com/Muriel-Salvan/composable_agents/commit/2f1524aeadc5e0be9171bc0ce7f42267eaf70982)
+
+## Changes for cline
+### Features
+
+* [feat(cline): add trusted_workspaces option for non-interactive runs](https://github.com/Muriel-Salvan/composable_agents/commit/2f1524aeadc5e0be9171bc0ce7f42267eaf70982)
+
 # [v3.7.3](https://github.com/Muriel-Salvan/composable_agents/compare/v3.7.2...v3.7.3) (2026-12-03 16:56:38)
 
 ## Global changes

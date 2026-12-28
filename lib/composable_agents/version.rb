@@ -2,5 +2,5 @@ module ComposableAgents
   # @!group Public API
 
   # Gem version
-  VERSION = '3.7.3'
+  VERSION = '3.8.0'
 end
