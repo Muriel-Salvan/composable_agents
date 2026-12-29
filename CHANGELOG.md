@@ -1,3 +1,15 @@
+# [v3.8.1](https://github.com/Muriel-Salvan/composable_agents/compare/v3.8.0...v3.8.1) (2026-12-29 00:33:07)
+
+## Global changes
+### Patches
+
+* [fix(cline): format structured questions as plain text](https://github.com/Muriel-Salvan/composable_agents/commit/e4a10dc699f6f7a9db2ba2b1f49d4b6eec1b23bf)
+
+## Changes for cline
+### Patches
+
+* [fix(cline): format structured questions as plain text](https://github.com/Muriel-Salvan/composable_agents/commit/e4a10dc699f6f7a9db2ba2b1f49d4b6eec1b23bf)
+
 # [v3.8.0](https://github.com/Muriel-Salvan/composable_agents/compare/v3.7.3...v3.8.0) (2026-12-28 14:35:02)
 
 ## Global changes
