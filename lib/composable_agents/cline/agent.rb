@@ -116,6 +116,24 @@ module ComposableAgents
           error_log.to_s.strip
       end
 
+      # Format a question asked by the Cline CLI as a plain text question to be asked to a user.
+      # Questions from the Cline ask_question tool are structured inputs carrying the question text and optional
+      # options: the question text is used, followed by the numbered options when there are some.
+      #
+      # @param question [::Cline::SessionMessage::MessageContent::ToolUseInput, String, nil] The question input given by Cline
+      # @return [String] The question as text, with its numbered options if any
+      def format_question(question)
+        return question.to_s unless question.respond_to?(:question)
+
+        options = question.respond_to?(:options) ? Array(question.options) : []
+        return question.question.to_s if options.empty?
+
+        <<~EO_QUESTION.chomp
+          #{question.question}
+          #{options.each_with_index.map { |option, idx_option| "#{idx_option + 1}. #{option}" }.join("\n")}
+        EO_QUESTION
+      end
+
       # Process a user prompt.
       #
       # @param user_prompt [String] The rendered user prompt
@@ -144,7 +162,9 @@ module ComposableAgents
         result = cline_cli.task(
           full_user_prompt,
           system: @system_prompt,
-          on_question: respond_to?(:ask, true) ? proc { |question| ask(question) } : nil,
+          # Questions asked by Cline are structured inputs (question text and possible options):
+          # format them as plain text questions before asking the user.
+          on_question: respond_to?(:ask, true) ? proc { |question| ask(format_question(question)) } : nil,
           on_message: proc do |message, _last, _previous_version|
             # Look for any output artifact from the answers
             if message.role == 'assistant'
