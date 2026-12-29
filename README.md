@@ -411,7 +411,7 @@ Mixins are `prepend`-ed into an agent class to add specific capabilities.
 
 #### `ComposableAgents::Mixins::UserInteraction`
 
-- **Description:** Adds a simple question-and-answer interface for agents. By default, questions are printed to the terminal and answers are read from `$stdin`. Override `#answer_to` for custom behavior.
+- **Description:** Adds a simple question-and-answer interface for agents. Questions are plain `String`s, so the mixin stays backend-agnostic: agents asking structured questions (e.g. the Cline backend's `ask_question` tool with options) format them as text before calling `#ask`. By default, questions are printed to the terminal and answers are read from `$stdin`. Override `#answer_to` for custom behavior.
 - **Public methods:**
   - `#ask(question)` — Ask the user a question and return the answer.
 - **Usage example:**
@@ -689,7 +689,7 @@ Three strategies are included, mixed into the agent at initialization via `singl
 | Tools | Exposes `CreateArtifactTool`, `GetArtifactTool` to the LLM | Uses Cline's skill system |
 | State persistence | Marshal + Base64 via `export_state`/`import_state` | Direct JSON serialization of context array |
 | Default rendering | `Markdown` | `MarkdownHeavy` (with structured output parsing) |
-| User interaction | Optional `AskUserTool` via [`AiAgentUserInteraction`](lib/composable_agents/mixins/ai_agent_user_interaction.rb) | N/A (uses Cline's own interaction) |
+| User interaction | Optional `AskUserTool` via [`AiAgentUserInteraction`](lib/composable_agents/mixins/ai_agent_user_interaction.rb) | Cline's `ask_question` tool converted to a text question (with numbered options) and handled by [`Mixins::UserInteraction`](lib/composable_agents/mixins/user_interaction.rb) when prepended |
 
 ### Mixin system — augment agents with capabilities 🧰
 
