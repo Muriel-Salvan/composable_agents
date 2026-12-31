@@ -1,3 +1,15 @@
+# [v3.8.2](https://github.com/Muriel-Salvan/composable_agents/compare/v3.8.1...v3.8.2) (2026-12-31 12:08:05)
+
+## Global changes
+### Patches
+
+* [fix(cline): parse output artifacts for all assistant content blocks](https://github.com/Muriel-Salvan/composable_agents/commit/d4357cbec263559e562c0d0bed3f0754dd0bff83)
+
+## Changes for cline
+### Patches
+
+* [fix(cline): parse output artifacts for all assistant content blocks](https://github.com/Muriel-Salvan/composable_agents/commit/d4357cbec263559e562c0d0bed3f0754dd0bff83)
+
 # [v3.8.1](https://github.com/Muriel-Salvan/composable_agents/compare/v3.8.0...v3.8.1) (2026-12-29 00:33:07)
 
 ## Global changes
