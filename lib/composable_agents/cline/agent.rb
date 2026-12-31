@@ -169,7 +169,7 @@ module ComposableAgents
             # Look for any output artifact from the answers
             if message.role == 'assistant'
               message.content&.each do |content|
-                parse_output_artifacts(content.text) if content.type == 'text' && content.text
+                parse_output_artifacts(content.text || '')
               end
             end
             # Track usage (cost and tokens) of API requests, and publish it realtime in the run info.

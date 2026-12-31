@@ -74,5 +74,31 @@ describe ComposableAgents::Cline::Agent do
       expect(agent.run).to include(result: 'ok', logs: 'logs')
       expect(agent.spy[:user_prompts]).to eq ['USER_PROMPT[]']
     end
+
+    it 'gets output artifacts written by Cline in thinking content when no text is output' do
+      agent = cline_agent
+      # Mock a Cline run that writes an output artifact while thinking, and completes the task without any text output:
+      # no assistant text content block is ever produced, only the thinking one, then the task completes.
+      mock_cline_for(
+        agent,
+        {
+          messages: [
+            {
+              ts: 200,
+              role: 'assistant',
+              content: [
+                {
+                  type: 'thinking',
+                  thinking: 'Thinking internal data'
+                }
+              ]
+            }
+          ],
+          session: { status: 'completed' }
+        }
+      )
+      agent.run
+      expect(agent.spy_parsed_output_artifacts).to eq ['']
+    end
   end
 end
