@@ -37,9 +37,35 @@ module ComposableAgentsTest
     # @param rendered_instructions [String, nil] The rendered system instructions, or nil if none
     # @return [String] The rendered system prompt
     def render_system_prompt(rendered_instructions)
+      (@spy_input_artifacts ||= []) << spy_copy(@input_artifacts)
       "SYSTEM_PROMPT[#{rendered_instructions}#{
-        " with #{@input_artifacts.map { |art_name, content| "#{art_name} (#{content})" }.join(', ')}" unless @input_artifacts.empty?
+        " with #{render_input_artifacts(@input_artifacts)}" unless @input_artifacts.empty?
       }]"
+    end
+
+    # Get the input artifacts given to each run of the agent.
+    #
+    # They are recorded while rendering the system prompt, as it is rendered once per run
+    #   (whereas #render_user_prompt can be called several times per run, e.g. by agents curating their session context).
+    #
+    # @return [Array<Hash{Symbol => Object}>] The input artifacts given to each run, in the order of the runs
+    def spy_input_artifacts
+      @spy_input_artifacts || []
+    end
+
+    # Deep copy a value so that spied data is not affected by later mutations.
+    #
+    # @param value [Object] The value to copy
+    # @return [Object] The copy
+    def spy_copy(value)
+      case value
+      when Hash
+        value.to_h { |key, element| [key, spy_copy(element)] }
+      when Array
+        value.map { |element| spy_copy(element) }
+      else
+        value
+      end
     end
 
     # Render the user prompt
@@ -53,8 +79,18 @@ module ComposableAgentsTest
     # @return [String] The rendered user prompt
     def render_user_prompt(rendered_instructions, input_artifacts:)
       "USER_PROMPT[#{rendered_instructions}#{
-        " with #{input_artifacts.map { |art_name, content| "#{art_name} (#{content})" }.join(', ')}" unless input_artifacts.empty?
+        " with #{render_input_artifacts(input_artifacts)}" unless input_artifacts.empty?
       }]"
+    end
+
+    # Render input artifacts as they are spied in prompts.
+    #
+    # @param input_artifacts [Hash{Symbol => Object}] The input artifacts content, per artifact name
+    # @return [String] The rendered input artifacts
+    def render_input_artifacts(input_artifacts)
+      input_artifacts.map do |art_name, content|
+        "#{art_name} (#{content.is_a?(String) ? content : JSON.dump(content)})"
+      end.join(', ')
     end
 
     # Get the artifact reference name communicated to the assistant

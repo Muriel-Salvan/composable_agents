@@ -1,3 +1,4 @@
+require 'json'
 # Require the Cline CLI stub provided by the cline-rb Rubygem
 require "#{Gem.loaded_specs['cline-rb'].full_gem_path}/spec/cline_test/cli_stub"
 
@@ -118,6 +119,24 @@ module ComposableAgentsTest
           strategy: ComposableAgentsTest::TestRenderingStrategy,
           **params
         )
+      end
+
+      # Build the expected rendered user prompt of a Cline agent using the test rendering strategy.
+      #
+      # @param rendered_instructions [String] The rendered instructions given to the prompt rendering strategy
+      # @param context [Array<Hash{Symbol => Object}>, nil] The previous sessions context given as an input artifact, or nil if none
+      # @return [String] The expected rendered user prompt
+      def expected_user_prompt(rendered_instructions, context: nil)
+        "USER_PROMPT[#{rendered_instructions}#{" with previous_sessions_context (#{JSON.dump(context)})" if context}]"
+      end
+
+      # Build a text message of a Cline session context.
+      #
+      # @param role [String] Message role ('user' or 'assistant')
+      # @param text [String] Message text
+      # @return [Hash{Symbol => Object}] The corresponding session message
+      def session_message(role, text)
+        { role:, content: [{ type: 'text', text: }] }
       end
     end
   end

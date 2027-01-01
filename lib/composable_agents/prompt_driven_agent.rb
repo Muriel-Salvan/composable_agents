@@ -171,6 +171,10 @@ module ComposableAgents
     #   Available to this agent's prompt rendering strategies.
     attr_reader :input_artifacts
 
+    # @return [String, nil] The rendered instructions of the last user prompt given to this agent, or nil if none.
+    #   Available to this agent's backend implementations (see Cline::Agent#prompt) to curate their session context.
+    attr_reader :last_rendered_instructions
+
     # Get the output artifacts errors that should raise an {OutputArtifactsError} at the end of a run.
     # By default, all the errors that were reported during the run should raise.
     # This is a hook that other mixins can override to restrict the errors that should raise.
@@ -202,6 +206,7 @@ module ComposableAgents
     # @param author [String] Author of this message. Usually User if it is user input, but can be Orchestrator or anything else
     def converse(instructions, input_artifacts: {}, author: 'Orchestrator')
       rendered_instructions = render_instructions(instructions)
+      @last_rendered_instructions = rendered_instructions
       rendered_user_prompt = render_user_prompt(rendered_instructions, input_artifacts:)
       logger.debug "Rendered User prompt: #{rendered_user_prompt}"
       track_message(message: rendered_instructions, author:)

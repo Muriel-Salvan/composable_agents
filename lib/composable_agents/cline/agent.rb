@@ -4,6 +4,9 @@ module ComposableAgents
   # All agents from this module work with the awesome cline-rb Rubygem
   module Cline
     # Agent implementation that uses an ai-agent's AgentRunner.
+    # The conversation of the previous sessions with this agent is automatically given to the prompt rendering
+    # strategy as the `previous_sessions_context` input artifact, so that it is rendered like any other input artifact
+    # (in-line in the prompt with the MarkdownHeavy strategy, or persisted as a file with the MarkdownHeavyFiles one).
     # This agent publishes the following run information:
     # - usage [Hash] Cumulative usage of the API requests (cost and tokens) made during the run.
     #   This information is published in realtime, as soon as the Cline CLI reports API requests.
@@ -75,6 +78,8 @@ module ComposableAgents
 
       # Execute the agent to generate some output artifacts based on some input artifacts.
       # Also reset the usage statistics accumulated for this run (published realtime in the run info).
+      # The conversation from previous sessions with this agent, if any, is given to the prompt rendering strategy
+      # as the `previous_sessions_context` input artifact, automatically.
       #
       # @param user_instructions [Object, nil] Instructions for the user prompt, that will be rendered.
       #   The kind of instructions that can be given are defined by the Instructions's constructor (see Instructions#initialize).
@@ -82,7 +87,7 @@ module ComposableAgents
       # @return [Hash{Symbol => Object}] The output artifacts
       def run(user_instructions: nil, **input_artifacts)
         @usage_by_ts = {}
-        super
+        super(user_instructions:, **(@context.empty? ? input_artifacts : input_artifacts.merge(previous_sessions_context: @context.dup)))
       end
 
       # @!group Internal
@@ -99,7 +104,20 @@ module ComposableAgents
       # @param state [Object] Serialized state
       def import_state(state)
         super
-        @context = deep_transform_keys(state, &:to_sym)[:context]
+        @context = deep_transform_keys(state, &:to_sym)[:context] || []
+      end
+
+      # Define input artifacts contracts
+      #
+      # @return [Hash{Symbol => Object}] Set of input artifacts description, per artifact name
+      def input_artifacts_contracts
+        super.merge(
+          previous_sessions_context: {
+            description: 'The full conversation from previous sessions with this agent: read it to understand the rationale leading to previous decisions, ' \
+              'and build on the work from the session above',
+            optional: true
+          }
+        )
       end
 
       private
@@ -139,28 +157,9 @@ module ComposableAgents
       # @param user_prompt [String] The rendered user prompt
       # @return [String] The output of the prompt
       def prompt(user_prompt)
-        # Add the context to the prompt if it is the first prompt of this Cline CLI session
-        full_user_prompt =
-          if @context.empty?
-            user_prompt
-          else
-            <<~EO_SECTION
-              # Previous sessions context
-
-              Here is the conversation from a previous session for context:
-
-              ```json
-              #{JSON.pretty_generate(@context)}
-              ```
-
-              Continue with the task, building on the work from the session above.
-
-              #{user_prompt}
-            EO_SECTION
-          end
         # Call the Cline CLI
         result = cline_cli.task(
-          full_user_prompt,
+          user_prompt,
           system: @system_prompt,
           # Questions asked by Cline are structured inputs (question text and possible options):
           # format them as plain text questions before asking the user.
@@ -206,8 +205,8 @@ module ComposableAgents
                     type: content.type,
                     text: (
                       if idx_message.zero? && idx_content.zero?
-                        # First message is the user prompt, but we don't want to include the context from it
-                        user_prompt
+                        # First message is the user prompt, but we don't want to include the previous sessions context from it
+                        session_context_user_prompt(user_prompt)
                       else
                         content.thinking || content.text
                       end
@@ -230,6 +229,18 @@ module ComposableAgents
         end
 
         result[:message]&.content&.last&.text || ''
+      end
+
+      # Get the text of the user prompt to keep in the session context.
+      # The previous sessions context artifact is left out of it: it is itself derived from the session context,
+      #   so keeping it would nest the context into itself on each run.
+      #
+      # @param user_prompt [String] The rendered user prompt given to the prompt rendering strategy
+      # @return [String] The text of the user prompt to keep in the session context
+      def session_context_user_prompt(user_prompt)
+        return user_prompt unless input_artifacts&.key?(:previous_sessions_context)
+
+        render_user_prompt(last_rendered_instructions, input_artifacts: input_artifacts.except(:previous_sessions_context))
       end
 
       # Get the Cline CLI instance to use for this agent.
