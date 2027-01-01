@@ -72,7 +72,8 @@ describe ComposableAgents::Cline::Agent do
       agent = cline_agent
       mock_cline_for(agent)
       agent.run(user_instructions: 'First message')
-      expect(agent.spy[:user_prompts]).to eq ['USER_PROMPT[RENDERED_TEXT: First message]']
+      expect(agent.spy_input_artifacts).to eq [{}]
+      expect(agent.spy[:user_prompts]).to eq [expected_user_prompt('RENDERED_TEXT: First message')]
     end
 
     it 'accumulates context over several runs' do
@@ -86,30 +87,20 @@ describe ComposableAgents::Cline::Agent do
       )
       agent.run(user_instructions: 'First message')
       agent.run(user_instructions: 'Second message')
+      first_prompt = expected_user_prompt('RENDERED_TEXT: First message')
+      context_after_first_run = [
+        session_message('user', first_prompt),
+        session_message('assistant', 'Assistant Output #1')
+      ]
+      # The first run gets no context artifact, the second one gets the accumulated context
+      expect(agent.spy_input_artifacts).to eq [
+        {},
+        { previous_sessions_context: context_after_first_run }
+      ]
+      # The prompt given to the Cline CLI is the rendered prompt: no context section is prepended to it
       expect(agent.spy[:user_prompts]).to eq [
-        'USER_PROMPT[RENDERED_TEXT: First message]',
-        <<~EO_USER_PROMPT.strip
-          # Previous sessions context
-
-          Here is the conversation from a previous session for context:
-
-          ```json
-          #{JSON.pretty_generate [
-            {
-              role: 'user',
-              content: [{ type: 'text', text: 'USER_PROMPT[RENDERED_TEXT: First message]' }]
-            },
-            {
-              role: 'assistant',
-              content: [{ type: 'text', text: 'Assistant Output #1' }]
-            }
-          ]}
-          ```
-
-          Continue with the task, building on the work from the session above.
-
-          USER_PROMPT[RENDERED_TEXT: Second message]
-        EO_USER_PROMPT
+        first_prompt,
+        expected_user_prompt('RENDERED_TEXT: Second message', context: context_after_first_run)
       ]
     end
 
@@ -138,101 +129,23 @@ describe ComposableAgents::Cline::Agent do
       )
       agent2.import_state(state)
       expect(agent2.export_state).to eq state
-      # Second agent's run should have the context from the first agent's runs
+      # Second agent's runs should have the context from the first agent's runs
       agent2.run(user_instructions: 'Third message')
       agent2.run(user_instructions: 'Fourth message')
-      expect(agent2.spy[:user_prompts]).to eq [
-        'USER_PROMPT[RENDERED_TEXT: First message]',
-        <<~EO_USER_PROMPT.strip,
-          # Previous sessions context
-
-          Here is the conversation from a previous session for context:
-
-          ```json
-          #{JSON.pretty_generate [
-            {
-              role: 'user',
-              content: [{ type: 'text', text: 'USER_PROMPT[RENDERED_TEXT: First message]' }]
-            },
-            {
-              role: 'assistant',
-              content: [{ type: 'text', text: 'Assistant Output #1' }]
-            }
-          ]}
-          ```
-
-          Continue with the task, building on the work from the session above.
-
-          USER_PROMPT[RENDERED_TEXT: Second message]
-        EO_USER_PROMPT
-        <<~EO_USER_PROMPT.strip,
-          # Previous sessions context
-
-          Here is the conversation from a previous session for context:
-
-          ```json
-          #{JSON.pretty_generate [
-            {
-              role: 'user',
-              content: [{ type: 'text', text: 'USER_PROMPT[RENDERED_TEXT: First message]' }]
-            },
-            {
-              role: 'assistant',
-              content: [{ type: 'text', text: 'Assistant Output #1' }]
-            },
-            {
-              role: 'user',
-              content: [{ type: 'text', text: 'USER_PROMPT[RENDERED_TEXT: Second message]' }]
-            },
-            {
-              role: 'assistant',
-              content: [{ type: 'text', text: 'Assistant Output #2' }]
-            }
-          ]}
-          ```
-
-          Continue with the task, building on the work from the session above.
-
-          USER_PROMPT[RENDERED_TEXT: Third message]
-        EO_USER_PROMPT
-        <<~EO_USER_PROMPT.strip
-          # Previous sessions context
-
-          Here is the conversation from a previous session for context:
-
-          ```json
-          #{JSON.pretty_generate [
-            {
-              role: 'user',
-              content: [{ type: 'text', text: 'USER_PROMPT[RENDERED_TEXT: First message]' }]
-            },
-            {
-              role: 'assistant',
-              content: [{ type: 'text', text: 'Assistant Output #1' }]
-            },
-            {
-              role: 'user',
-              content: [{ type: 'text', text: 'USER_PROMPT[RENDERED_TEXT: Second message]' }]
-            },
-            {
-              role: 'assistant',
-              content: [{ type: 'text', text: 'Assistant Output #2' }]
-            },
-            {
-              role: 'user',
-              content: [{ type: 'text', text: 'USER_PROMPT[RENDERED_TEXT: Third message]' }]
-            },
-            {
-              role: 'assistant',
-              content: [{ type: 'text', text: 'Assistant Output #3' }]
-            }
-          ]}
-          ```
-
-          Continue with the task, building on the work from the session above.
-
-          USER_PROMPT[RENDERED_TEXT: Fourth message]
-        EO_USER_PROMPT
+      context_after_second_run = [
+        session_message('user', expected_user_prompt('RENDERED_TEXT: First message')),
+        session_message('assistant', 'Assistant Output #1'),
+        session_message('user', expected_user_prompt('RENDERED_TEXT: Second message')),
+        session_message('assistant', 'Assistant Output #2')
+      ]
+      expect(agent2.spy_input_artifacts).to eq [
+        { previous_sessions_context: context_after_second_run },
+        {
+          previous_sessions_context: context_after_second_run + [
+            session_message('user', expected_user_prompt('RENDERED_TEXT: Third message')),
+            session_message('assistant', 'Assistant Output #3')
+          ]
+        }
       ]
     end
 
@@ -252,6 +165,30 @@ describe ComposableAgents::Cline::Agent do
       expect(agent.spy[:user_prompts].last).to include('Assistant Output #1').once
     end
 
+    it 'does not store the previous sessions context in the session context' do
+      agent = cline_agent
+      mock_cline_for(
+        agent,
+        [
+          { stdout: 'Assistant Output #1' },
+          { stdout: 'Assistant Output #2' },
+          { stdout: 'Assistant Output #3' }
+        ]
+      )
+      agent.run(user_instructions: 'User Input #1')
+      agent.run(user_instructions: 'User Input #2')
+      agent.run(user_instructions: 'User Input #3')
+      # The session context stores each session's messages once: the previous sessions context artifact is not kept in it.
+      expect(agent.spy_input_artifacts.last).to eq(
+        previous_sessions_context: [
+          session_message('user', expected_user_prompt('RENDERED_TEXT: User Input #1')),
+          session_message('assistant', 'Assistant Output #1'),
+          session_message('user', expected_user_prompt('RENDERED_TEXT: User Input #2')),
+          session_message('assistant', 'Assistant Output #2')
+        ]
+      )
+    end
+
     it 'includes the context again in subsequent runs' do
       agent = cline_agent
       mock_cline_for(
@@ -265,60 +202,18 @@ describe ComposableAgents::Cline::Agent do
       agent.run(user_instructions: 'Instructions #1')
       agent.run(user_instructions: 'Instructions #2')
       agent.run(user_instructions: 'Instructions #3')
-      expect(agent.spy[:user_prompts]).to eq [
-        'USER_PROMPT[RENDERED_TEXT: Instructions #1]',
-        <<~EO_USER_PROMPT.strip,
-          # Previous sessions context
-
-          Here is the conversation from a previous session for context:
-
-          ```json
-          #{JSON.pretty_generate [
-            {
-              role: 'user',
-              content: [{ type: 'text', text: 'USER_PROMPT[RENDERED_TEXT: Instructions #1]' }]
-            },
-            {
-              role: 'assistant',
-              content: [{ type: 'text', text: 'Assistant Output #1' }]
-            }
-          ]}
-          ```
-
-          Continue with the task, building on the work from the session above.
-
-          USER_PROMPT[RENDERED_TEXT: Instructions #2]
-        EO_USER_PROMPT
-        <<~EO_USER_PROMPT.strip
-          # Previous sessions context
-
-          Here is the conversation from a previous session for context:
-
-          ```json
-          #{JSON.pretty_generate [
-            {
-              role: 'user',
-              content: [{ type: 'text', text: 'USER_PROMPT[RENDERED_TEXT: Instructions #1]' }]
-            },
-            {
-              role: 'assistant',
-              content: [{ type: 'text', text: 'Assistant Output #1' }]
-            },
-            {
-              role: 'user',
-              content: [{ type: 'text', text: 'USER_PROMPT[RENDERED_TEXT: Instructions #2]' }]
-            },
-            {
-              role: 'assistant',
-              content: [{ type: 'text', text: 'Assistant Output #2' }]
-            }
-          ]}
-          ```
-
-          Continue with the task, building on the work from the session above.
-
-          USER_PROMPT[RENDERED_TEXT: Instructions #3]
-        EO_USER_PROMPT
+      context_after_first_run = [
+        session_message('user', expected_user_prompt('RENDERED_TEXT: Instructions #1')),
+        session_message('assistant', 'Assistant Output #1')
+      ]
+      context_after_second_run = context_after_first_run + [
+        session_message('user', expected_user_prompt('RENDERED_TEXT: Instructions #2')),
+        session_message('assistant', 'Assistant Output #2')
+      ]
+      expect(agent.spy_input_artifacts).to eq [
+        {},
+        { previous_sessions_context: context_after_first_run },
+        { previous_sessions_context: context_after_second_run }
       ]
     end
 
@@ -333,34 +228,13 @@ describe ComposableAgents::Cline::Agent do
       )
       agent.run(user_instructions: 'First message')
       agent.run(user_instructions: 'Second message')
-      expect(agent.spy[:user_prompts]).to eq [
-        'USER_PROMPT[RENDERED_TEXT: First message]',
-        <<~EO_USER_PROMPT.strip
-          # Previous sessions context
-
-          Here is the conversation from a previous session for context:
-
-          ```json
-          #{JSON.pretty_generate [
-            {
-              role: 'user',
-              content: [{ type: 'text', text: 'USER_PROMPT[RENDERED_TEXT: First message]' }]
-            },
-            {
-              role: 'assistant',
-              content: [{ type: 'tool_use', input: { question: 'Which approach?', options: %w[Direct Indirect] } }]
-            },
-            {
-              role: 'assistant',
-              content: [{ type: 'text', text: 'Assistant Output #1' }]
-            }
-          ]}
-          ```
-
-          Continue with the task, building on the work from the session above.
-
-          USER_PROMPT[RENDERED_TEXT: Second message]
-        EO_USER_PROMPT
+      expect(agent.spy_input_artifacts.last[:previous_sessions_context]).to eq [
+        session_message('user', expected_user_prompt('RENDERED_TEXT: First message')),
+        {
+          role: 'assistant',
+          content: [{ type: 'tool_use', input: { question: 'Which approach?', options: %w[Direct Indirect] } }]
+        },
+        session_message('assistant', 'Assistant Output #1')
       ]
     end
 
@@ -433,15 +307,14 @@ describe ComposableAgents::Cline::Agent do
       )
       agent.run(user_instructions: 'First message')
       agent.run(user_instructions: 'Second message')
-      # Extract the context from the second prompt and check the thinking content is preserved in it
-      context = JSON.parse(agent.spy[:user_prompts].last[/```json\n(.+?)\n```/m, 1])
-      expect(context).to eq [
-        { 'role' => 'user', 'content' => [{ 'type' => 'text', 'text' => 'USER_PROMPT[RENDERED_TEXT: First message]' }] },
+      # Check the thinking content is preserved in the context given to the next run
+      expect(agent.spy_input_artifacts.last[:previous_sessions_context]).to eq [
+        session_message('user', expected_user_prompt('RENDERED_TEXT: First message')),
         {
-          'role' => 'assistant',
-          'content' => [
-            { 'type' => 'thinking', 'text' => 'Assistant Thinking #1' },
-            { 'type' => 'text', 'text' => 'Assistant Output #1' }
+          role: 'assistant',
+          content: [
+            { type: 'thinking', text: 'Assistant Thinking #1' },
+            { type: 'text', text: 'Assistant Output #1' }
           ]
         }
       ]
@@ -470,11 +343,10 @@ describe ComposableAgents::Cline::Agent do
       )
       agent.run(user_instructions: 'First message')
       agent.run(user_instructions: 'Second message')
-      # Extract the context from the second prompt: only the text content block is kept in the assistant message
-      context = JSON.parse(agent.spy[:user_prompts].last[/```json\n(.+?)\n```/m, 1])
-      expect(context).to eq [
-        { 'role' => 'user', 'content' => [{ 'type' => 'text', 'text' => 'USER_PROMPT[RENDERED_TEXT: First message]' }] },
-        { 'role' => 'assistant', 'content' => [{ 'type' => 'text', 'text' => 'Assistant Output #1' }] }
+      # Only the text content block is kept in the assistant message of the context given to the next run
+      expect(agent.spy_input_artifacts.last[:previous_sessions_context]).to eq [
+        session_message('user', expected_user_prompt('RENDERED_TEXT: First message')),
+        session_message('assistant', 'Assistant Output #1')
       ]
     end
   end
